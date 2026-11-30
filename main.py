@@ -1,3 +1,5 @@
+import sys
+
 from src.manager import Manager
 from src.models import Parameters
 
@@ -63,11 +65,34 @@ def display_tenants(manager):
                 print(f"      • {format_currency(transfer.amount_pln):>15}  Date: {transfer.date}  Period: {month_year}")
 
 
+def display_settlement(manager, apartment_key, year, month):
+    """Display settlement for one apartment and month"""
+    settlement = manager.get_settlement(apartment_key, year, month)
+    if settlement is None:
+        print(f"Unknown apartment: {apartment_key}")
+        return
+
+    print_section_header(f"SETTLEMENT {apartment_key} {month}/{year}")
+    print(f"\n   Total costs: {format_currency(settlement.total_due_pln)}")
+
+    print_subsection_header("Tenants")
+    for tenant_settlement in manager.create_tenants_settlements(settlement):
+        print(f"      • {tenant_settlement.tenant:<25} {format_currency(tenant_settlement.total_due_pln):>15}")
+
+
 if __name__ == '__main__':
     parameters = Parameters()
     manager = Manager(parameters)
 
-    display_apartments(manager)
-    display_tenants(manager)
-    
+    if len(sys.argv) == 1:
+        display_apartments(manager)
+        display_tenants(manager)
+    elif len(sys.argv) == 4:
+        try:
+            display_settlement(manager, sys.argv[1], int(sys.argv[2]), int(sys.argv[3]))
+        except ValueError:
+            print("Year and month must be numbers, month between 1 and 12")
+    else:
+        print("Usage: python main.py <apartment_key> <year> <month>")
+
     print(f"\n{'=' * 70}\n")
